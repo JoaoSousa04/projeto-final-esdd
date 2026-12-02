@@ -1,83 +1,85 @@
 # Sorting and Data Structure Analysis Platform
 
-See the [requirements](plan.md), [architecture](docs/architecture.md), and [AI log](AI_LOG.md).
+Compare six sorting algorithms on the same input, measure their costs in native C, and watch their operations side by side in a web browser. The project demonstrates dynamic allocation, linked structures, FIFO batch scheduling, and LIFO undo.
 
-Install GCC and GNU Make. On Windows with MSYS2 UCRT64 tools on PATH, run:
+- **Algorithms** — Bubble Sort, Heap Sort, Insertion Sort, Merge Sort, Quick Sort, and Selection Sort.
+- **Structures** — Dynamic vector, singly linked list, doubly linked list, and circular linked list.
+- **Interactive runs** — Enter signed integers or generate a sequence, preview the input, and run one or more algorithms on a shared structure.
+- **Playback** — Each selected algorithm gets its own animated plot. The plots share Play/Pause, Next, Undo, Restart, and a 0.5×–4× speed control. Wide screens display the plots side by side, and narrower screens wrap the grid.
+- **Metrics** — Compare median sorting time, value comparisons, and estimated structure, auxiliary, and peak memory in a chart and table.
+
+## Run locally
+
+Use GCC and GNU Make to build the C11 executable. The browser comparison and integration tests require Node.js 18 or newer.
+
+### Windows
+
+With GCC and GNU Make from MSYS2 UCRT64 on your PATH, run these commands in PowerShell from the project root:
 
 ~~~powershell
 mingw32-make
-mingw32-make test
-./build/platform.exe --help
-~~~
-
-On Linux or macOS with GCC and GNU Make, use `make`, `make test`, and `./build/platform --help`.
-## Benchmark and batch
-
-Run all 24 combinations or submit one task per line:
-
-~~~powershell
-./build/platform.exe benchmark 1000 random 42 5
-./build/platform.exe batch examples/batch.txt
-~~~
-
-A task line contains algorithm, structure, size, profile, seed, and repetition count. Algorithms are `bubble`, `heap`, `insertion`, `merge`, `quick`, and `selection`. Structures are `vector`, `singly`, `doubly`, and `circular`. Profiles are `random`, `sorted`, `reverse`, and `duplicates`. Use sizes from 0 to 1,000,000, unsigned 32-bit seeds, and 1 to 1,000 repetitions. Start with small inputs because insertion sort can take quadratic time.
-
-The report contains task settings, per-run milliseconds, estimated heap bytes, value comparisons, and median milliseconds for successful runs. Match rows by task ID. An invalid task produces an error row and a nonzero process exit status. Subsequent tasks still run.
-
-## Trace and viewer
-
-Export a trace and open the local viewer:
-
-~~~powershell
-./build/platform.exe trace merge circular trace.json 4 -2 4 0 -3 1 0
-Invoke-Item ./web/index.html
-~~~
-
-Choose `trace.json` in the file picker. Use **Next**, **Undo**, or **Play**. The viewer displays the file name, algorithm, structure, and current event. Run the C stepper with the same data:
-
-~~~powershell
-./build/platform.exe step merge circular 4 -2 4 0 -3 1 0
-~~~
-
-Enter `n` to advance, `u` to undo, or `q` to quit. The trace commands accept up to 256 integers, including empty input.
-
-Use Node.js 18 or newer for the CLI-to-JavaScript integration test. With Playwright installed and its Chromium browser available, the browser test opens the local HTML page and loads files exported by C:
-
-~~~powershell
-mingw32-make test-integration
-node tests/test_browser.mjs build/platform.exe
-~~~
-
-The browser script also accepts an installed Chromium-based browser path as its second argument. On other platforms, use `make` and omit the executable's `.exe` suffix.
-
-## Validation and debugging
-
-See [validation.md](docs/validation.md) for requirement evidence, published increments, measured results, and debugger entry points. To run GCC's static analyzer with a separate build directory on Windows:
-
-~~~powershell
-mingw32-make test BUILD=build-analysis CFLAGS="-O0 -g -Werror -fanalyzer"
-~~~
-
-On a GCC installation with both sanitizer runtimes available:
-
-~~~sh
-make test-integration BUILD=build-sanitized CFLAGS="-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer"
-~~~
-
-## Local comparison service
-
-Build the native executable once with `mingw32-make` on Windows or `make` on Linux or macOS. Rebuild after changing the C sources. Start the local service with Node.js 18 or newer and open the address it prints:
-
-~~~powershell
 node web/serve.mjs
 ~~~
 
-The service listens at `http://127.0.0.1:8080` for the session. If you built into another directory, pass the executable path, for example `node web/serve.mjs build-compare/platform.exe`. The API runs the C executable for each request and returns a comparison envelope containing the original trace v1 objects and the native metrics.
+### Linux or macOS
 
-Open **Compare algorithms**, set the size, and type integers or select **Generate random values**. The preview shows the exact input. Select a single structure and one or more algorithms, then select **Run algorithm** or **Compare**. The chart shows the selected metric for every run. The table shows all native C metrics. The six algorithms each have their own animated plot when selected. The plots start together, and the shared controls pause, step, undo, restart, or change speed from 0.5× to 4×. The grid fits the selected runs side by side on wide screens and wraps on small screens. The same page still opens exported trace files directly.
+Run these commands from the project root:
 
-The interactive comparison accepts 0–256 signed 32-bit integers and 1–100 timed repetitions. The controller keeps the generated values until you edit or regenerate them. For a direct diagnostic of the same native JSON response:
-
-~~~powershell
-./build/platform.exe compare vector 5 insertion,merge 4 -2 4 0 -3 1 0
+~~~sh
+make
+node web/serve.mjs
 ~~~
+
+Open [the local platform](http://127.0.0.1:8080) and leave the server terminal running. Press **Ctrl+C** to stop it. Rebuild after changing the C code. If you build into a different directory, pass the executable path to the server, for example `node web/serve.mjs build-race/platform.exe` on Windows or `node web/serve.mjs build-race/platform` on Linux.
+
+### Try a comparison
+
+1. Choose **Vector**, enter size **7**, and set the values to `4, -2, 4, 0, -3, 1, 0`.
+2. Select **Insertion Sort** and **Merge Sort**, then click **Compare**. Both plots start with the same values and finish at `[-3, -2, 0, 0, 1, 4, 4]`.
+3. Choose **Comparisons** in the metric chart. This input produces **16** comparisons for Insertion Sort and **12** for Merge Sort.
+4. Click **Restart**, step forward twice, and use **Undo** to reverse the first movement in the Insertion Sort plot.
+
+The interactive comparison accepts 0–256 signed 32-bit integers and 1–100 timed repetitions. Each timed run starts with a fresh copy of the input. The C engine measures sorting with tracing disabled and validates results against a reference outside the timed section. It runs each algorithm again to produce the animation trace. Estimated memory includes the data structure and auxiliary heap allocations used by the sort. The estimate excludes allocator overhead and the call stack.
+
+## Native CLI and offline playback
+
+The native CLI runs independently of Node.js. The examples below use the Linux executable path. On Windows, use `./build/platform.exe`.
+
+~~~sh
+./build/platform --help
+./build/platform benchmark 1000 random 42 5
+./build/platform batch examples/batch.txt
+./build/platform compare vector 5 insertion,merge 4 -2 4 0 -3 1 0
+./build/platform step insertion vector 4 2 3
+./build/platform trace merge vector merge.json 4 -2 4 0 -3 1 0
+~~~
+
+- `benchmark` covers all **24** algorithm–structure combinations. Profiles are `random`, `sorted`, `reverse`, and `duplicates`. Use small inputs for quadratic sorts.
+- `batch` reads one task per line in the format `ALGORITHM STRUCTURE SIZE PROFILE SEED REPETITIONS`. The FIFO queue preserves task order. The example file covers the original eight Insertion Sort and Merge Sort combinations.
+- `compare` accepts an explicit input and a comma-separated selection of one or more algorithms. It returns native metrics and trace v1 data as JSON.
+- `step` lets you enter `n` to advance, `u` to undo, or `q` to quit. This is the mode that demonstrates the C history stack.
+- `trace` writes a standalone JSON file. To present without Node.js, open `web/index.html` directly in the browser and use **Open a saved JSON trace**. This mode plays one trace at a time. Keep the entire `web/` folder with the JSON files for an offline demonstration.
+
+CLI algorithm names are `bubble`, `heap`, `insertion`, `merge`, `quick`, and `selection`. Structure names are `vector`, `singly`, `doubly`, and `circular`.
+
+## Project map
+
+| Path | Responsibility |
+| --- | --- |
+| [src/structures/](src/structures/) | Dynamic storage, linked-list invariants, FIFO batch queue, and LIFO history in C |
+| [src/sorting/](src/sorting/) | Six native sorting algorithms, relinking, and comparison and movement instrumentation |
+| [src/benchmark/](src/benchmark/) | Reproducible inputs, native timing, memory accounting, and result validation |
+| [src/trace/](src/trace/) | Trace generation, replay validation, and JSON export |
+| [web/](web/) | Local Node.js bridge, metric chart, and synchronized trace playback |
+| [tests/](tests/) | C, CLI integration, local API, and browser tests |
+
+## Tests
+
+~~~sh
+make test
+make test-integration
+~~~
+
+On Windows, use `mingw32-make` for the same targets. To run the browser suite separately, install Playwright with Chromium available and run `node tests/test_browser.mjs build/platform`. On Windows, pass `build/platform.exe`. The script also accepts the path to an installed Chromium-based browser as a second argument.
+
+For more context, see the [requirements](plan.md), [architecture](docs/architecture.md), [validation and debugging notes](docs/validation.md), and [AI log](AI_LOG.md).
