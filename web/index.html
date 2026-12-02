@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sorting Trace Viewer</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="replay.js"></script>
+  <script defer src="viewer.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Sorting Trace Viewer</h1>
+      <p class="intro">Compare how algorithms reorder the same input.</p>
+    </header>
+
+    <section id="comparison" aria-labelledby="comparison-heading">
+      <h2 id="comparison-heading">Compare algorithms</h2>
+      <form id="comparison-form">
+        <div class="settings">
+          <label for="vector-size">Input size
+            <input id="vector-size" type="number" min="0" max="256" step="1" value="7" required>
+          </label>
+          <div>
+            <label for="structure">Structure</label>
+            <select id="structure">
+              <option value="vector">Vector</option>
+              <option value="singly">Singly linked list</option>
+              <option value="doubly">Doubly linked list</option>
+              <option value="circular">Circular linked list</option>
+            </select>
+          </div>
+          <label for="repetitions">Timed repetitions
+            <input id="repetitions" type="number" min="1" max="100" step="1" value="5" required>
+          </label>
+        </div>
+        <label for="values">Input values (integers separated by commas or spaces)</label>
+        <textarea id="values" rows="2" spellcheck="false">4, -2, 4, 0, -3, 1, 0</textarea>
+        <button id="generate" type="button">Generate random values</button>
+        <p class="sequence">Input preview <output id="preview" for="vector-size values"></output></p>
+        <fieldset>
+          <legend>Algorithms</legend>
+          <div class="algorithm-options">
+            <label><input type="checkbox" name="algorithms" value="bubble"> Bubble Sort</label>
+            <label><input type="checkbox" name="algorithms" value="heap"> Heap Sort</label>
+            <label><input type="checkbox" name="algorithms" value="insertion" checked> Insertion Sort</label>
+            <label><input type="checkbox" name="algorithms" value="merge" checked> Merge Sort</label>
+            <label><input type="checkbox" name="algorithms" value="quick"> Quick Sort</label>
+            <label><input type="checkbox" name="algorithms" value="selection"> Selection Sort</label>
+          </div>
+        </fieldset>
+        <button id="compare" type="submit">Compare</button>
+        <p id="comparison-status" aria-live="polite"></p>
+        <p id="comparison-error" role="alert" hidden></p>
+      </form>
+      <div id="comparison-results" hidden>
+        <h3 id="results-heading">Results</h3>
+        <p id="result-input" class="sequence"></p>
+        <figure class="metric-chart">
+          <figcaption>Metric chart</figcaption>
+          <label for="chart-metric">Chart metric</label>
+          <select id="chart-metric">
+            <option value="medianMs">Median time (ms)</option>
+            <option value="comparisons">Comparisons</option>
+            <option value="structureBytes">Structure memory (B)</option>
+            <option value="auxiliaryBytes">Auxiliary memory (B)</option>
+            <option value="peakBytes">Peak memory (B)</option>
+          </select>
+          <ul id="chart-bars" aria-label="Algorithm metric values"></ul>
+        </figure>
+        <div class="results-scroll">
+          <table>
+            <caption>Native C results</caption>
+            <thead><tr>
+              <th scope="col">Algorithm</th>
+              <th scope="col">Median (ms)</th>
+              <th scope="col">Comparisons</th>
+              <th scope="col">Structure (B)</th>
+              <th scope="col">Auxiliary (B)</th>
+              <th scope="col">Peak (B)</th>
+            </tr></thead>
+            <tbody id="result-rows"></tbody>
+          </table>
+        </div>
+        <p>Time covers sorting only. Estimated bytes exclude allocator overhead and the call stack.</p>
+      </div>
+    </section>
+
+    <section id="viewer" aria-label="Trace playback" hidden>
+      <div class="toolbar">
+        <p id="origin"></p>
+        <div class="controls">
+          <button id="previous" type="button">Undo</button>
+          <button id="next" type="button">Next</button>
+          <button id="play" type="button">Play</button>
+          <button id="restart" type="button">Restart</button>
+          <div class="speed-control">
+            <label for="playback-speed">Speed</label>
+            <select id="playback-speed">
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+              <option value="4">4×</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <progress id="playback-progress" aria-label="Playback progress" value="0" max="1"></progress>
+      <p id="status" role="status"></p>
+      <div class="plot">
+        <ol id="bars" class="bars" aria-label="Current value sequence"></ol>
+      </div>
+      <div id="comparison-plots" class="plot-grid" hidden></div>
+    </section>
+
+    <section class="trace-import" aria-label="Import saved trace">
+      <label for="trace-file">Open a saved JSON trace</label>
+      <input id="trace-file" type="file" accept=".json,application/json">
+      <p id="error" role="alert" hidden></p>
+    </section>
+  </main>
+</body>
+</html>
